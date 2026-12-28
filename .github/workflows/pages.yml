@@ -63,14 +63,19 @@ jobs:
         run: |
           set -euo pipefail
           page="${PAGE_URL%/}/"
+          marker="$(mktemp)"
+          body="$(mktemp)"
           for attempt in $(seq 1 30); do
-            if curl -fsS "${page}deployed-commit.txt" 2>/dev/null | grep -qx "$EXPECTED_SHA"; then
+            if curl -fsS -o "$marker" "${page}deployed-commit.txt" 2>/dev/null \
+              && grep -qx "$EXPECTED_SHA" "$marker"; then
               break
             fi
             sleep 5
           done
-          curl -fsS "${page}deployed-commit.txt" | grep -qx "$EXPECTED_SHA"
-          curl -fsS "${page}" | grep -q 'TANKS!'
+          curl -fsS -o "$marker" "${page}deployed-commit.txt"
+          grep -qx "$EXPECTED_SHA" "$marker"
+          curl -fsS -o "$body" "${page}"
+          grep -q 'TANKS!' "$body"
           for asset in css/style.css js/config.js js/levels.js js/audio.js js/art.js js/sprites.js js/world.js js/entities.js js/ai.js js/ui.js js/editor.js js/game.js; do
             curl -fsS -o /dev/null "${page}${asset}"
           done
