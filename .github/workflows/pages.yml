@@ -1,0 +1,76 @@
+name: pages
+
+on:
+  push:
+    branches: [feat/tank-game]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare site
+        run: |
+          set -euo pipefail
+          test -s index.html
+          test -s css/style.css
+          test -s js/game.js
+          mkdir -p _site
+          cp -R index.html css js _site/
+          printf '%s\n' "$GITHUB_SHA" > _site/deployed-commit.txt
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check published site
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          page="${PAGE_URL%/}/"
+          for attempt in $(seq 1 30); do
+            if curl -fsS "${page}deployed-commit.txt" 2>/dev/null | grep -qx "$EXPECTED_SHA"; then
+              break
+            fi
+            sleep 5
+          done
+          curl -fsS "${page}deployed-commit.txt" | grep -qx "$EXPECTED_SHA"
+          curl -fsS "${page}" | grep -q 'TANKS!'
+          for asset in css/style.css js/config.js js/levels.js js/audio.js js/art.js js/sprites.js js/world.js js/entities.js js/ai.js js/ui.js js/editor.js js/game.js; do
+            curl -fsS -o /dev/null "${page}${asset}"
+          done

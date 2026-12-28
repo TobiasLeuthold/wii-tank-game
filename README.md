@@ -3,6 +3,8 @@
 A two-player tank game in the style of Wii Play "Tanks!", running in the browser.
 It needs no install and no build step.
 
+Play online: https://ratatwiskr.github.io/wii-tank-game/
+
 ## Start
 
 Double-click `index.html`. It opens in Chrome or Edge.
