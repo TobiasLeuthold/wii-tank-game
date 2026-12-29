@@ -198,6 +198,22 @@ function tryLayMine(game, t) {
   return true;
 }
 
+// Newest live mine owned by this tank (touch solo keeps at most one).
+function newestOwnedLiveMine(game, t) {
+  for (let i = game.mines.length - 1; i >= 0; i--) {
+    const m = game.mines[i];
+    if (m.alive && m.owner === t) return m;
+  }
+  return null;
+}
+
+// Touch Mine/Detonate button: detonate a live owned mine, else lay one.
+function useRemoteMine(game, t) {
+  const m = newestOwnedLiveMine(game, t);
+  if (m) { explodeMine(game, m); return true; }
+  return tryLayMine(game, t);
+}
+
 function destroyBullet(game, b, effect) {
   if (!b.alive) return;
   b.alive = false;
@@ -294,7 +310,9 @@ function steerToward(t, want, dt, allowReverse) {
 function controlPlayer(game, t, input, dt) {
   const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-  if (input.mouseAim || game.options.steering === 'direct') {
+  if (input.touchMove != null) {
+    steerToward(t, input.touchMove, dt, true);
+  } else if (input.mouseAim || game.options.steering === 'direct') {
     if (dx || dy) steerToward(t, Math.atan2(dy, dx), dt, input.mouseAim);
     else { t.rot = 0; t.move = 0; }
   } else {
@@ -311,6 +329,8 @@ function controlPlayer(game, t, input, dt) {
   t.turret = input.aim ?? t.angle;
 
   if (t.fireQueued) { t.fireQueued = false; tryFire(game, t); }
+  else if (input.touchFireOnce) tryFire(game, t);
+  if (input.touchAutoFire) tryFire(game, t);
   if (input.fire) {
     t.fireHeld += dt;
     if (!t.holdMined && t.fireHeld >= MINE_HOLD) { t.holdMined = true; tryLayMine(game, t); }
@@ -319,6 +339,7 @@ function controlPlayer(game, t, input, dt) {
     t.holdMined = false;
   }
   if (t.mineQueued) { t.mineQueued = false; tryLayMine(game, t); }
+  if (input.touchMine) useRemoteMine(game, t);
 }
 
 function updateBullets(game, dt) {

@@ -86,7 +86,7 @@ const KEYMAP_MOUSE = {
 // Keys whose browser default (scrolling, button activation) must be suppressed.
 const GAME_KEYS = new Set([].concat(...KEYMAP.map(m => [].concat(...Object.values(m)))));
 
-const DEFAULT_OPTIONS = { friendlyFire: true, aimLine: true, steering: 'tank', music: true, sound: true };
+const DEFAULT_OPTIONS = { friendlyFire: true, aimLine: true, steering: 'tank', music: true, sound: true, touchControls: 'auto' };
 
 const FONT = '"Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';
 

@@ -1,0 +1,208 @@
+/* Solo touch controls layer. Loaded after style.css. */
+
+.touch-controls {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  z-index: 30;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  --touch-base: 112px;
+  --fire-on: 0.85;
+  --rest-size: 84px;
+  --rest-left: 12px;
+  --rest-right: 12px;
+  --rest-bottom: 12px;
+  --mine-bottom: 108px;
+}
+
+.touch-controls[hidden],
+.touch-controls [hidden] {
+  display: none !important;
+}
+
+.touch-controls,
+.touch-controls * {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-zone.touch-move { left: 0; }
+.touch-zone.touch-aim { right: 0; }
+.touch-zone.engaged { z-index: 2; }
+
+.touch-active {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.touch-zone.engaged .touch-active { display: block; }
+
+.touch-stick-base,
+.touch-thumb,
+.touch-hold-ring {
+  pointer-events: none;
+}
+
+.touch-stick-base {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--touch-base);
+  height: var(--touch-base);
+  border: 3px solid rgba(251, 246, 234, 0.67);
+  border-radius: 50%;
+  background: rgba(38, 23, 10, 0.25);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+.touch-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: rgba(251, 246, 234, 0.7);
+  transform: translate(-50%, -50%);
+}
+
+.touch-hold-ring {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--touch-base) * var(--fire-on));
+  height: calc(var(--touch-base) * var(--fire-on));
+  border: 2px dashed rgba(251, 246, 234, 0.8);
+  border-radius: 50%;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+}
+
+.touch-aim.engaged .touch-hold-ring { display: block; }
+
+.touch-aim.firing .touch-hold-ring {
+  border-style: solid;
+  border-width: 3px;
+  border-color: #fffdf4;
+  box-shadow: 0 0 0 2px rgba(240, 192, 76, 0.4), 0 0 10px rgba(240, 192, 76, 0.33);
+}
+
+.touch-rest {
+  position: absolute;
+  width: var(--rest-size);
+  height: var(--rest-size);
+  display: grid;
+  place-items: center;
+  border: 3px solid rgba(251, 246, 234, 0.67);
+  border-radius: 50%;
+  background: rgba(38, 23, 10, 0.25);
+  color: #fbf6ea;
+  text-shadow: 0 1px 2px #17242c;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.touch-rest-move {
+  left: var(--rest-left);
+  bottom: var(--rest-bottom);
+}
+
+.touch-rest-aim {
+  right: var(--rest-right);
+  bottom: var(--rest-bottom);
+}
+
+.touch-rest-label {
+  max-width: 78%;
+  font-size: clamp(9px, calc(var(--rest-size) * 0.13), 12px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+/* Idle hints hide while any zone or mine pointer is down. */
+.touch-controls.touching .touch-rest { display: none; }
+
+.touch-mine {
+  position: absolute;
+  right: calc(var(--rest-right) + (var(--rest-size) - 56px) / 2);
+  bottom: var(--mine-bottom);
+  z-index: 4;
+  width: 56px;
+  height: 56px;
+  padding: 0 2px;
+  border: 2px solid rgba(251, 246, 234, 0.75);
+  border-radius: 50%;
+  background: rgba(31, 95, 168, 0.78);
+  color: #fbf6ea;
+  font: 700 10px var(--font);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px #17242c;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.touch-mine.engaged {
+  border-color: #fff;
+  background: rgba(31, 95, 168, 0.96);
+}
+
+.touch-pause {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 4;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 2px solid rgba(251, 246, 234, 0.75);
+  border-radius: 999px;
+  background: rgba(44, 52, 64, 0.65);
+  color: #fbf6ea;
+  font: 700 13px var(--font);
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 2px #17242c;
+  touch-action: manipulation;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-pause:active {
+  background: rgba(44, 52, 64, 0.85);
+}
+
+.touch-mine,
+.touch-pause {
+  -webkit-tap-highlight-color: transparent;
+}

@@ -149,11 +149,13 @@ const UI = {
       const first = this.screens[name].querySelector('.btn.primary:not([hidden]), .btn:not([hidden])');
       if (first) first.focus({ preventScroll: true });
     }
+    if (this.game && this.game.touch) this.game.touch.sync();
   },
 
   hide() {
     this.show(null);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (this.game && this.game.touch) this.game.touch.sync();
   },
 
   // Esc inside menus: go back one level.
@@ -188,7 +190,9 @@ const UI = {
       case 'opt': {
         const o = { ...g.options }, key = btn.dataset.key;
         if (key === 'steering') o.steering = o.steering === 'tank' ? 'direct' : 'tank';
-        else o[key] = !o[key];
+        else if (key === 'touchControls') {
+          o.touchControls = o.touchControls === 'on' ? 'off' : o.touchControls === 'off' ? 'auto' : 'on';
+        } else o[key] = !o[key];
         g.setOptions(o);
         this.refreshOptions();
         break;
@@ -373,6 +377,10 @@ const UI = {
       if (k === 'steering') {
         b.textContent = o.steering === 'tank' ? 'Tank' : 'Direction';
         b.classList.remove('off');
+      } else if (k === 'touchControls') {
+        const v = o.touchControls === 'on' ? 'On' : o.touchControls === 'off' ? 'Off' : 'Auto';
+        b.textContent = v;
+        b.classList.toggle('off', o.touchControls === 'off');
       } else {
         b.textContent = o[k] ? 'On' : 'Off';
         b.classList.toggle('off', !o[k]);

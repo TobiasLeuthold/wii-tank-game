@@ -16,9 +16,12 @@ Double-click `index.html`. It opens in Chrome or Edge.
 | P1 (blue) | W A S D | Space | hold Space, or E |
 | P2 (red) | Arrow keys | 0 (top row or numpad) | hold 0, or Num . / Enter |
 | 1 player | W A S D, aim with the mouse | Left click | Space |
+| 1 player (phone or tablet) | drag on the left side | tap the right side, or hold at the edge to auto-fire | Mine button: press to lay, press again to Detonate |
 
 In 2-player mode, tap left/right to turn just a little for long shots; hold to turn faster.
 Esc / P pauses, and M turns music on/off.
+
+On a phone or tablet, 1-player campaign missions and 1-player custom levels show touch controls: a floating drive pad on the left, an aim and fire pad on the right, a Mine/Detonate button, and a Pause button. The Mine button lays one mine; press it again to detonate that mine right away. The blast can hurt you and your teammate (it follows the Friendly fire option). Rotate the phone sideways for a larger view if you like. If the controls do not show, or you want to force them, set **Options → Touch controls** to **Auto**, **On**, or **Off**. Touch controls are only for 1-player campaign and custom levels.
 
 ## Features
 
@@ -30,7 +33,7 @@ Esc / P pauses, and M turns music on/off.
 - Versus mode: P1 vs P2 in 5 arenas, first to 3 round wins.
 - Level editor: paint your own levels, test them, save them under "My levels" and share them as codes.
 - Progress saves automatically in the browser. Use **Continue** to resume, or **Select mission** to start any mission.
-- Options for an aim line, friendly fire, steering style, music and sound effects.
+- Options for an aim line, friendly fire, steering style, touch controls (Auto / On / Off), music and sound effects.
 
 ## Tweaking
 

@@ -488,6 +488,22 @@ const Sprites = {
     let lives = `Lives × ${game.lives}`;
     if (game.bonusLife) lives += '   •   Bonus life!';
     ctx.fillText(lives, WORLD_W / 2, y + 185);
+    if (game.introAge > 0.8 && game.touch && game.touch.active) {
+      const ty = y + 232;
+      ctx.save();
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(game.time * 5);
+      ctx.font = `600 16px ${FONT}`;
+      const label = 'Tap to start';
+      const tw = ctx.measureText(label).width + 30;
+      ctx.fillStyle = 'rgba(30,15,0,0.55)';
+      roundRectPath(ctx, WORLD_W / 2 - tw / 2, ty - 14, tw, 28, 14);
+      ctx.fill();
+      ctx.fillStyle = '#fbf6ea';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, WORLD_W / 2, ty + 1);
+      ctx.restore();
+    }
   },
 
   // Centred word-wrapped text; returns the y below the last line.
@@ -592,7 +608,10 @@ const Sprites = {
       ctx.fillStyle = '#7a6a5a';
       ctx.font = `600 16px ${FONT}`;
       ctx.textAlign = 'center';
-      ctx.fillText(game.mouseAim ? 'Click to start' : 'Press fire to start', WORLD_W / 2, py + ph - 20);
+      const hint = game.touch && game.touch.active
+        ? 'Tap to start'
+        : game.mouseAim ? 'Click to start' : 'Press fire to start';
+      ctx.fillText(hint, WORLD_W / 2, py + ph - 20);
       ctx.globalAlpha = 1;
     }
   },

@@ -44,6 +44,7 @@ class TankGame {
     this.bonusLife = false;
 
     this.resize();
+    this.touch = new TouchControls(this);
     this.loadMission(Save.data.progress?.mission ?? 0, true);
     this.bindInput();
     window.addEventListener('resize', () => this.resize());
@@ -86,11 +87,13 @@ class TankGame {
     this.options = o;
     Save.setOptions(o);
     Sound.setEnabled(o.sound);
+    if (this.touch) this.touch.sync();
   }
 
   // ---- mission flow -------------------------------------------------------------
   // Build the world and its tanks from a level map.
   setupLevel(level, seed, nPlayers) {
+    if (this.touch) this.touch.resetMatch();
     this.world = new World(level, seed);
     this.tanks = []; this.bullets = []; this.mines = []; this.particles = []; this.floaters = [];
     this.wrecks = [];
@@ -250,6 +253,7 @@ class TankGame {
     this.keys.clear();
     Save.write();
     UI.show('pause');
+    if (this.touch) this.touch.sync();
   }
 
   resume() {
@@ -257,6 +261,7 @@ class TankGame {
     this.state = this.prevState;
     this.last = performance.now();
     UI.hide();
+    if (this.touch) this.touch.sync();
   }
 
   restartMission() {
@@ -395,6 +400,18 @@ class TankGame {
       const t = this.tanks.find(p => p.playerIndex === i);
       if (t) input.aim = Math.atan2(this.mouse.y - t.y, this.mouse.x - t.x);
     }
+    if (i === 0 && this.touch) {
+      const step = this.touch.readStep();
+      if (step) {
+        input.mouseAim = true;              // free-aim steering, reverse allowed
+        input.aim = step.aim;               // overrides mouse aim, even when null
+        input.touchMove = step.moveAngle;
+        input.touchFireOnce = step.tap;
+        input.touchAutoFire = step.autoFire;
+        input.touchMine = step.mine;
+        input.fire = false;                 // disables hold-to-mine and charge ring
+      }
+    }
     return input;
   }
 
@@ -436,14 +453,16 @@ class TankGame {
       }
       if (inMenu) return;
       this.keys.add(code);
-      if (!e.repeat && this.state === 'intro' && this.isFireKey(code)) this.skipIntro();
+      const touchActive = !!(this.touch && this.touch.active);
+      if (!e.repeat && this.state === 'intro' && this.isFireKey(code) && !touchActive) this.skipIntro();
       if (e.repeat || this.state !== 'play') return;
       const nudge = !this.mouseAim && this.options.steering === 'tank';
       for (const t of this.tanks) {
         if (t.team !== 'player' || !t.alive) continue;
         const map = this.keymap(t.playerIndex);
-        if (map.fire.includes(code)) t.fireQueued = true;
-        if (map.mine.includes(code)) t.mineQueued = true;
+        const touchP1 = t.playerIndex === 0 && touchActive;
+        if (!touchP1 && map.fire.includes(code)) t.fireQueued = true;
+        if (!touchP1 && map.mine.includes(code)) t.mineQueued = true;
         if (nudge && map.left.includes(code)) t.nudge = -1;
         if (nudge && map.right.includes(code)) t.nudge = 1;
       }
@@ -546,6 +565,7 @@ class TankGame {
     this.updateMusic();
     this.updateCursor();
     this.render();
+    if (this.touch) this.touch.sync();
   }
 
   // Title screen gets the calm version, battles the full march; jingles play in between.
@@ -568,6 +588,7 @@ class TankGame {
   }
 
   showReticle() {
+    if (this.touch && this.touch.active) return false;
     return this.mouseAim && this.mouse.seen && UI.current === null &&
       ['intro', 'play', 'cleared', 'failed'].includes(this.state);
   }

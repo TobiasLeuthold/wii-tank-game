@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/touch.css">
 </head>
 <body>
 <div id="stage">
@@ -100,6 +101,10 @@
             <button class="toggle" data-action="opt" data-key="steering"></button>
           </div>
           <div class="opt">
+            <span>Touch controls<small>Auto shows touch controls on phones and tablets. On: always show them in 1-player. Off: never show them.</small></span>
+            <button class="toggle" data-action="opt" data-key="touchControls"></button>
+          </div>
+          <div class="opt">
             <span>Music<small>Also toggle in-game with M.</small></span>
             <button class="toggle" data-action="opt" data-key="music"></button>
           </div>
@@ -138,6 +143,7 @@
           <div class="help-card solo">
             <h3>1 player <span class="chip blue">Mouse</span></h3>
             <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive &middot; mouse aims the turret &middot; <kbd>Left click</kbd> shoot &middot; <kbd>Space</kbd> drop a mine</p>
+            <p class="help-touch">On a phone or tablet: the left side drives, the right side aims; tap to shoot, hold at the edge to auto-fire; Mine lays a mine, press it again to Detonate. The blast can hurt you and your teammate. Rotate the phone sideways for a larger view if you like. Set Options &rarr; Touch controls to On or Off to force them.</p>
           </div>
         </div>
         <ul class="rules">
@@ -244,6 +250,8 @@
 <script src="js/ai.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/touch-ui.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
