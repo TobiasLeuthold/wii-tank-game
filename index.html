@@ -98,8 +98,16 @@
             <button class="toggle" data-action="opt" data-key="aimLine"></button>
           </div>
           <div class="opt">
-            <span>Steering (2 players)<small>Tank: left/right rotates (tap for fine aim), up/down drives. Direction: tank turns to face the key you press.</small></span>
+            <span>Steering (2 players)<small>Classic handling only. Tank: left/right rotates (tap for fine aim), up/down drives. Direction: tank turns to face the key you press.</small></span>
             <button class="toggle" data-action="opt" data-key="steering"></button>
+          </div>
+          <div class="opt">
+            <span>Turret aim (2 players)<small>On: each player aims the turret on its own (gamepad right stick, or P1 Z / X and P2 , / .). Off: Classic, turret locked to the hull.</small></span>
+            <button class="toggle" data-action="opt" data-key="turretAim"></button>
+          </div>
+          <div class="opt">
+            <span>Handling<small>Rebirth: accelerate, slow down, flip the hull when turning back, and stop briefly after firing. Classic: instant speed and tank steering.</small></span>
+            <button class="toggle" data-action="opt" data-key="handling"></button>
           </div>
           <div class="opt">
             <span>Touch controls<small>Auto shows touch controls on phones and tablets. On: always show them in 1-player. Off: never show them.</small></span>
@@ -134,24 +142,34 @@
             <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</p>
             <p><kbd>Space</kbd> shoot</p>
             <p>Hold <kbd>Space</kbd> or press <kbd>E</kbd> to drop a mine</p>
+            <p><kbd>Z</kbd><kbd>X</kbd> turn turret (Turret aim, 2 players)</p>
           </div>
           <div class="help-card p2">
             <h3>Player 2 <span class="chip red">Red</span></h3>
             <p><kbd>&uarr;</kbd><kbd>&larr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd> drive</p>
             <p><kbd>0</kbd> shoot (top row or numpad)</p>
             <p>Hold <kbd>0</kbd> or press <kbd>Num .</kbd> / <kbd>Enter</kbd> to drop a mine</p>
+            <p><kbd>,</kbd><kbd>/</kbd> turn turret (Turret aim, 2 players)</p>
           </div>
           <div class="help-card solo">
             <h3>1 player <span class="chip blue">Mouse</span></h3>
             <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive &middot; mouse aims the turret &middot; <kbd>Left click</kbd> shoot &middot; <kbd>Space</kbd> drop a mine</p>
-            <p class="help-touch">On a phone or tablet: the left side drives, the right side aims; tap to shoot, hold at the edge to auto-fire; Mine lays a mine, press it again to Detonate. The blast can hurt you and your teammate. Rotate the phone sideways for a larger view if you like. Set Options &rarr; Touch controls to On or Off to force them.</p>
+            <p class="help-touch">On a phone or tablet: the left side drives, the right side aims; tap to shoot, hold at the edge to auto-fire; Mine lays a mine, press it again to Detonate. Detonate is a touch-only extra: keyboard and gamepad players cannot detonate mines early. The blast can hurt you and your teammate. Rotate the phone sideways for a larger view if you like. Set Options &rarr; Touch controls to On or Off to force them.</p>
+          </div>
+          <div class="help-card solo">
+            <h3>Gamepads <span class="chip blue">Optional</span></h3>
+            <p>Left stick or D-pad drives &middot; right stick aims the turret &middot; RT / A shoots &middot; X / LB lays a mine &middot; Start pauses. In 2 players, the first pad controls P1 and the second pad controls P2.</p>
+            <p>Menus: the D-pad or left stick moves the selection, A selects, B goes back.</p>
           </div>
         </div>
         <ul class="rules">
           <li>With 2 players, shots go where your tank faces. Tap left/right to turn just a little for long-range aim; hold to turn faster.</li>
           <li>Shots bounce off walls once, then pop. The dotted aim line (Options) shows the path.</li>
           <li>Each tank can have 5 shots and 2 mines out at once. Shots that hit each other both pop.</li>
-          <li>A mine goes off after 10 s, when an enemy drives close, or when it gets shot. The blast also breaks cork blocks.</li>
+          <li>A mine goes off after 10 s, when it gets shot, or 0.5 s after a tank drives into its blast area. First the owner must leave that area; after that any tank can set it off, including the owner and teammates. The blast still follows the Friendly fire option and breaks cork blocks.</li>
+          <li>Turret aim (2 players, on by default): the turret keeps its own heading. With a gamepad use the right stick; with the keyboard P1 uses Z / X and P2 uses , / .. Turn it off in Options for the classic hull-locked turret.</li>
+          <li>Handling (Rebirth, on by default): the hull turns toward the key or stick direction, flips around when you aim behind it, slows while turning, and stops for a moment after firing or laying a mine. Classic keeps the old instant speed.</li>
+          <li>Touch extra: the Mine button becomes Detonate after laying a mine. Keyboard and gamepad players cannot detonate mines early.</li>
           <li>Versus: P1 against P2 in small arenas with no enemies. The first to win 3 rounds takes the match. Every hit counts, including your own bounced shots.</li>
           <li>Co-op revive: if your teammate is destroyed, drive onto the pulsing ring at their wreck and stay there for 2 seconds. They come back with a short shield.</li>
           <li>Medals: <b>Gold</b> for clearing a mission with no tank lost and under the par time (shown at the top), <b>Silver</b> for one of the two, <b>Bronze</b> for clearing it.</li>
@@ -254,6 +272,7 @@
 <script src="js/editor.js"></script>
 <script src="js/touch.js"></script>
 <script src="js/touch-ui.js"></script>
+<script src="js/gamepad.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

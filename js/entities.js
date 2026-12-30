@@ -18,6 +18,10 @@ class Tank {
     this.turret = this.angle;
     this.move = 0; this.rot = 0;          // drive inputs, -1..1
     this.vx = 0; this.vy = 0;             // smoothed velocity (AI uses it to lead shots)
+    this.speed = 0;                       // Rebirth handling: hull speed (px/s)
+    this.desiredAngle = this.angle;       // Rebirth handling: wanted hull direction
+    this.stunShoot = 0; this.stunMine = 0; // Rebirth handling: brief stops after firing / mine
+    this.rebirthControl = false;          // controlPlayer already moved this tank this step
     this.alive = true;
     this.invuln = 0;          // shield time after a revive
     this.cooldown = 0.4;
@@ -60,6 +64,8 @@ class Mine {
     this.owner = owner;
     this.x = x; this.y = y;
     this.age = 0;
+    this.allowTrip = false;   // true once the owner has left the blast radius
+    this.triggered = false;   // true once a tank started the 0.5 s reaction fuse
     this.alive = true;
   }
 }
@@ -184,7 +190,10 @@ function tryFire(game, t) {
   t.recoil = 4;
   FX.muzzle(game, tx, ty, t.turret);
   Sound.shoot(b.rocket);
-  if (t.team === 'player') Stats.add('shots', t.playerIndex);
+  if (t.team === 'player') {
+    Stats.add('shots', t.playerIndex);
+    if (game.options.handling === 'rebirth') t.stunShoot = REB_SHOOT_STUN;
+  }
   return true;
 }
 
@@ -194,7 +203,10 @@ function tryLayMine(game, t) {
   game.mines.push(new Mine(t, t.x, t.y));
   t.mineCount++;
   Sound.mineDrop();
-  if (t.team === 'player') Stats.add('mines', t.playerIndex);
+  if (t.team === 'player') {
+    Stats.add('mines', t.playerIndex);
+    if (game.options.handling === 'rebirth') t.stunMine = REB_MINE_STUN;
+  }
   return true;
 }
 
@@ -208,6 +220,7 @@ function newestOwnedLiveMine(game, t) {
 }
 
 // Touch Mine/Detonate button: detonate a live owned mine, else lay one.
+// Remote detonation is a touch-only extra; keyboard and gamepad players cannot use it.
 function useRemoteMine(game, t) {
   const m = newestOwnedLiveMine(game, t);
   if (m) { explodeMine(game, m); return true; }
@@ -260,13 +273,7 @@ function explodeMine(game, m) {
 }
 
 // ---- per-step updates -----------------------------------------------------
-function moveTank(game, t, dt) {
-  const s = t.stats;
-  const ox = t.x, oy = t.y, oa = t.angle;
-  t.angle = normAngle(t.angle + t.rot * s.turn * dt);
-  const sp = t.move >= 0 ? s.speed : (s.reverse || s.speed);
-  t.x += Math.cos(t.angle) * t.move * sp * dt;
-  t.y += Math.sin(t.angle) * t.move * sp * dt;
+function resolveTankCollisions(game, t) {
   game.world.pushCircleOut(t, TANK_R);
   // Tanks don't push each other: the mover backs off.
   for (const o of game.tanks) {
@@ -279,7 +286,9 @@ function moveTank(game, t, dt) {
     }
   }
   game.world.pushCircleOut(t, TANK_R);
+}
 
+function finishTankMove(game, t, ox, oy, oa, dt) {
   const mx = t.x - ox, my = t.y - oy;
   t.vx += (mx / dt - t.vx) * 0.15;
   t.vy += (my / dt - t.vy) * 0.15;
@@ -292,6 +301,18 @@ function moveTank(game, t, dt) {
     t.treadAcc = 0;
     Art.decalTread(game.dctx, t);
   }
+}
+
+function moveTank(game, t, dt) {
+  if (t.rebirthControl) { t.rebirthControl = false; return; }
+  const s = t.stats;
+  const ox = t.x, oy = t.y, oa = t.angle;
+  t.angle = normAngle(t.angle + t.rot * s.turn * dt);
+  const sp = t.move >= 0 ? s.speed : (s.reverse || s.speed);
+  t.x += Math.cos(t.angle) * t.move * sp * dt;
+  t.y += Math.sin(t.angle) * t.move * sp * dt;
+  resolveTankCollisions(game, t);
+  finishTankMove(game, t, ox, oy, oa, dt);
 }
 
 // Turn the hull toward a screen direction and drive once roughly aligned.
@@ -307,11 +328,60 @@ function steerToward(t, want, dt, allowReverse) {
   t.move = dir > 0 ? amount : -amount * (s.speed / s.reverse); // same speed both ways
 }
 
+// Rebirth handling (TanksRebirth model): the stick or keys pick a screen
+// direction, the hull turns toward it, flips 180 deg when the direction is
+// behind, slows while turning or braking, and stops briefly after firing.
+function controlRebirth(game, t, input, dt, dx, dy) {
+  const stunned = t.stunShoot > 0 || t.stunMine > 0;
+  const ox = t.x, oy = t.y, oa = t.angle;
+  let desired = null;
+  if (input.moveAngle != null) desired = input.moveAngle;
+  else if (dx || dy) desired = Math.atan2(dy, dx);
+
+  const limit = input.steerPad ? REB_TURN_LIMIT_PAD : REB_TURN_LIMIT_KEYS;
+  let turning = false;
+  if (!stunned && desired !== null) {
+    t.desiredAngle = desired;
+    const d = angleDiff(t.angle, desired);
+    turning = Math.abs(d) >= limit;
+    if (d >= Math.PI / 2 || d <= -Math.PI / 2) t.angle = normAngle(t.angle + Math.PI);
+    const rem = angleDiff(t.angle, desired);
+    t.angle = normAngle(t.angle + clamp(rem, -REB_TURN_RATE * dt, REB_TURN_RATE * dt));
+  }
+  if (stunned) t.speed = 0;
+  else if (desired === null || turning) {
+    t.speed *= Math.pow(REB_DECEL, dt * 60);
+    if (t.speed < 1) t.speed = 0;
+  } else {
+    t.speed = Math.min(t.stats.speed, t.speed + t.stats.speed * REB_ACCEL * dt);
+  }
+
+  t.rot = 0; t.move = 0;
+  if (t.speed > 0) {
+    t.x += Math.cos(t.angle) * t.speed * dt;
+    t.y += Math.sin(t.angle) * t.speed * dt;
+    resolveTankCollisions(game, t);
+    finishTankMove(game, t, ox, oy, oa, dt);
+  } else if (t.angle !== oa) {
+    finishTankMove(game, t, ox, oy, oa, dt);
+  } else {
+    t.vx *= 0.85; t.vy *= 0.85;
+  }
+  t.rebirthControl = true;
+}
+
 function controlPlayer(game, t, input, dt) {
+  t.stunShoot = Math.max(0, t.stunShoot - dt);
+  t.stunMine = Math.max(0, t.stunMine - dt);
   const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-  if (input.touchMove != null) {
+
+  if (game.options.handling !== 'classic' && t.team === 'player') {
+    controlRebirth(game, t, input, dt, dx, dy);
+  } else if (input.touchMove != null) {
     steerToward(t, input.touchMove, dt, true);
+  } else if (input.moveAngle != null && input.steerPad) {
+    steerToward(t, input.moveAngle, dt, true);
   } else if (input.mouseAim || game.options.steering === 'direct') {
     if (dx || dy) steerToward(t, Math.atan2(dy, dx), dt, input.mouseAim);
     else { t.rot = 0; t.move = 0; }
@@ -325,11 +395,17 @@ function controlPlayer(game, t, input, dt) {
     t.move = -dy;
     if (t.nudge) { t.angle = normAngle(t.angle + t.nudge * TURN_NUDGE); t.nudge = 0; }
   }
-  // Keyboard players shoot where the tank faces; with the mouse the turret follows the cursor.
-  t.turret = input.aim ?? t.angle;
+
+  // Turret aim: absolute aim (mouse, touch, gamepad right stick), or a kept
+  // heading that turns with the turret keys, or hull-locked in Classic 2P.
+  if (input.aim != null) t.turret = input.aim;
+  else if (game.mouseAim) t.turret = t.angle; // solo without an aim input yet
+  else if (game.options.turretAim) {
+    if (input.turretTurn) t.turret = normAngle(t.turret + input.turretTurn * TURRET_TURN * dt);
+  } else t.turret = t.angle;
 
   if (t.fireQueued) { t.fireQueued = false; tryFire(game, t); }
-  else if (input.touchFireOnce) tryFire(game, t);
+  else if (input.touchFireOnce || input.fireOnce) tryFire(game, t);
   if (input.touchAutoFire) tryFire(game, t);
   if (input.fire) {
     t.fireHeld += dt;
@@ -339,6 +415,7 @@ function controlPlayer(game, t, input, dt) {
     t.holdMined = false;
   }
   if (t.mineQueued) { t.mineQueued = false; tryLayMine(game, t); }
+  else if (input.mineOnce) tryLayMine(game, t);
   if (input.touchMine) useRemoteMine(game, t);
 }
 
@@ -406,12 +483,25 @@ function updateMines(game, dt) {
     const left = MINE_FUSE - m.age;
     if (left <= 0) { explodeMine(game, m); continue; }
     if (left < 3 && Math.sin(game.time * 7 * TAU) > 0.95) Sound.mineBeep();
-    if (m.age < MINE_ARM) continue;
+    // TanksRebirth rule: wait until the owner has left the blast radius.
+    // A destroyed owner counts as gone so the mine is not dead.
+    if (!m.allowTrip) {
+      const o = m.owner;
+      if (!o || !o.alive || dist2(o.x, o.y, m.x, m.y) > MINE_REACT_R * MINE_REACT_R) m.allowTrip = true;
+    }
+    if (!m.allowTrip) continue;
+    // Then any tank inside the radius (owner and teammates too) starts a 0.5 s
+    // reaction fuse. The blast still follows the Friendly fire option.
     for (const t of game.tanks) {
-      if (!t.alive || t === m.owner) continue;
-      const opposing = t.team !== m.owner.team || game.mode === 'versus' ||
-        (t.team === 'player' && game.options.friendlyFire);
-      if (opposing && dist2(t.x, t.y, m.x, m.y) < MINE_TRIGGER ** 2) { explodeMine(game, m); break; }
+      if (!t.alive) continue;
+      if (dist2(t.x, t.y, m.x, m.y) < MINE_REACT_R * MINE_REACT_R) {
+        if (!m.triggered) {
+          m.triggered = true;
+          m.age = Math.max(m.age, MINE_FUSE - MINE_REACT_TIME);
+          Sound.mineBeep();
+        }
+        break;
+      }
     }
   }
   game.mines = game.mines.filter(m => m.alive);

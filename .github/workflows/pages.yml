@@ -76,6 +76,6 @@ jobs:
           grep -qx "$EXPECTED_SHA" "$marker"
           curl -fsS -o "$body" "${page}"
           grep -q 'TANKS!' "$body"
-          for asset in css/style.css js/config.js js/levels.js js/audio.js js/art.js js/sprites.js js/world.js js/entities.js js/ai.js js/ui.js js/editor.js js/game.js; do
+          for asset in css/style.css js/config.js js/levels.js js/audio.js js/art.js js/sprites.js js/world.js js/entities.js js/ai.js js/ui.js js/editor.js js/touch.js js/touch-ui.js js/gamepad.js js/game.js; do
             curl -fsS -o /dev/null "${page}${asset}"
           done

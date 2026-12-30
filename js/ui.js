@@ -180,6 +180,42 @@ const UI = {
     else if (this.current === 'pause') this.game.resume();
   },
 
+  // ---- gamepad menu navigation ---------------------------------------------
+  focusable() {
+    const screen = this.current && this.screens[this.current];
+    if (!screen) return [];
+    return [...screen.querySelectorAll('button:not([hidden]):not([disabled])')]
+      .filter(b => b.getClientRects().length > 0);
+  },
+
+  focusMove(dir) {
+    const items = this.focusable();
+    if (!items.length) return;
+    const cur = items.includes(document.activeElement) ? document.activeElement : null;
+    if (!cur) { items[0].focus(); return; }
+    const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const el of items) {
+      if (el === cur) continue;
+      const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+      const dx = x - cx, dy = y - cy;
+      const primary = dir === 'up' ? -dy : dir === 'down' ? dy : dir === 'left' ? -dx : dx;
+      if (primary <= 1) continue;
+      const perp = dir === 'up' || dir === 'down' ? Math.abs(dx) : Math.abs(dy);
+      const score = primary + perp * 2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    (best || cur).focus();
+  },
+
+  confirmFocused() {
+    const items = this.focusable();
+    if (!items.length) return;
+    const cur = document.activeElement;
+    if (items.includes(cur)) cur.click();
+    else items[0].focus();
+  },
+
   action(a, btn) {
     const g = this.game;
     switch (a) {
@@ -210,6 +246,7 @@ const UI = {
       case 'opt': {
         const o = { ...g.options }, key = btn.dataset.key;
         if (key === 'steering') o.steering = o.steering === 'tank' ? 'direct' : 'tank';
+        else if (key === 'handling') o.handling = o.handling === 'rebirth' ? 'classic' : 'rebirth';
         else if (key === 'touchControls') {
           o.touchControls = o.touchControls === 'on' ? 'off' : o.touchControls === 'off' ? 'auto' : 'on';
         } else o[key] = !o[key];
@@ -397,6 +434,10 @@ const UI = {
       if (k === 'steering') {
         b.textContent = o.steering === 'tank' ? 'Tank' : 'Direction';
         b.classList.remove('off');
+      } else if (k === 'handling') {
+        const v = o.handling === 'classic' ? 'Classic' : 'Rebirth';
+        b.textContent = v;
+        b.classList.toggle('off', o.handling === 'classic');
       } else if (k === 'touchControls') {
         const v = o.touchControls === 'on' ? 'On' : o.touchControls === 'off' ? 'Off' : 'Auto';
         b.textContent = v;

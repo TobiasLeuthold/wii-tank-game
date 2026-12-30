@@ -17,8 +17,11 @@ Double-click `index.html`. It opens in Chrome or Edge.
 | P2 (red) | Arrow keys | 0 (top row or numpad) | hold 0, or Num . / Enter |
 | 1 player | W A S D, aim with the mouse | Left click | Space |
 | 1 player (phone or tablet) | drag on the left side | tap the right side, or hold at the edge to auto-fire | Mine button: press to lay, press again to Detonate |
+| Gamepad | left stick or D-pad | right stick aims, RT / A shoots | X / LB |
 
-In 2-player mode, tap left/right to turn just a little for long shots; hold to turn faster.
+In 2-player mode with **Turret aim** on (default), the turret keeps its own heading: use the gamepad right stick, or P1 **Z / X** and P2 **, / .** to turn it. Set **Options → Turret aim (2 players)** to Off for the classic hull-locked turret. In Classic handling, tap left/right to turn just a little for long shots; hold to turn faster.
+
+Gamepads are optional and work in 1 and 2 players (first pad controls P1, second pad controls P2). In menus the D-pad or left stick moves the selection, A selects and B goes back. Start pauses. Touch Detonate is a touch-only extra; keyboard and gamepad players cannot detonate mines early.
 Esc / P pauses, and M turns music on/off.
 Use the **Fullscreen** button on the title or pause screen to hide the browser bars. On Android Chrome and Brave it enters real fullscreen. If the browser blocks fullscreen, the button shows **Fullscreen unavailable**.
 
@@ -34,7 +37,9 @@ On a phone or tablet, 1-player campaign missions and 1-player custom levels show
 - Versus mode: P1 vs P2 in 5 arenas, first to 3 round wins.
 - Level editor: paint your own levels, test them, save them under "My levels" and share them as codes.
 - Progress saves automatically in the browser. Use **Continue** to resume, or **Select mission** to start any mission.
-- Options for an aim line, friendly fire, steering style, touch controls (Auto / On / Off), music and sound effects.
+- Options for an aim line, friendly fire, steering style, turret aim, handling (Rebirth / Classic), touch controls (Auto / On / Off), music and sound effects.
+- Rebirth handling (default): hull accelerates and slows, turns toward the key or stick direction, flips when the direction is behind, and stops briefly after firing or laying a mine. Set Handling to Classic for the old instant-speed steering.
+- Mines use the TanksRebirth rule: the owner must leave the blast area first, then any tank inside starts a 0.5 s fuse. The blast still follows the Friendly fire option.
 
 ## Tweaking
 

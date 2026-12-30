@@ -18,9 +18,11 @@ const BARREL_LEN = 23;
 const MINE_R = 9;
 const MINE_BLAST = 74;     // blast radius
 const MINE_FUSE = 10;      // goes off by itself after this many seconds
-const MINE_ARM = 1.0;      // proximity trigger is inactive this long after placing
-const MINE_TRIGGER = 46;   // an opposing tank this close sets it off
 const MINE_HOLD = 0.45;    // hold the fire key this long to drop a mine
+// TanksRebirth mine rule: the owner must leave the blast radius first; then any
+// tank inside it sets the fuse to 0.5 s (30 ticks).
+const MINE_REACT_R = MINE_BLAST;
+const MINE_REACT_TIME = 0.5;
 
 // ---- Projectiles ----------------------------------------------------------
 const SPEED_NORMAL = 225;
@@ -43,6 +45,18 @@ const PLAYER_STATS = {
 const TURN_NUDGE = 0.012;   // rad turned instantly on each key press
 const TURN_MIN_RATE = 0.25; // rad/s right after pressing
 const TURN_RAMP = 0.4;      // s until full turn speed (PLAYER_STATS.turn)
+
+// Independent turret turn speed for keyboard 2-player play (rad/s).
+const TURRET_TURN = 2.6;
+
+// ---- Rebirth handling option (values from TanksRebirth, 60 logic ticks/s) ---
+const REB_ACCEL = 10;        // fraction of max speed gained per second (0 to max in 0.1 s)
+const REB_DECEL = 0.6;       // speed kept per 1/60 s while braking or turning
+const REB_TURN_RATE = 6.0;   // rad/s hull turns toward the wanted direction (0.1 rad/tick)
+const REB_TURN_LIMIT_KEYS = 20 * Math.PI / 180; // slow down while turning more than 2 x 10 deg with keys
+const REB_TURN_LIMIT_PAD = 92 * Math.PI / 180;  // slow down while turning more than 2 x 46 deg with a stick
+const REB_SHOOT_STUN = 5 / 60;  // s immobile after firing (5 ticks)
+const REB_MINE_STUN = 1 / 60;   // s immobile after laying a mine (1 tick)
 
 const PLAYER_STYLE = [
   { label: 'P1', body: '#2f6ed8', ui: '#3d8fe0' },
@@ -74,9 +88,10 @@ const ENEMY_TYPES = {
 // ---- Controls -------------------------------------------------------------
 const KEYMAP = [
   { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'],
-    fire: ['Space'], mine: ['KeyE', 'KeyQ'] },
+    fire: ['Space'], mine: ['KeyE', 'KeyQ'], turretCCW: ['KeyZ'], turretCW: ['KeyX'] },
   { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'],
-    fire: ['Digit0', 'Numpad0'], mine: ['NumpadDecimal', 'NumpadEnter', 'Enter', 'ControlRight', 'Period'] },
+    fire: ['Digit0', 'Numpad0'], mine: ['NumpadDecimal', 'NumpadEnter', 'Enter', 'ControlRight', 'Period'],
+    turretCCW: ['Comma'], turretCW: ['Slash'] },
 ];
 // 1-player mode: drive with WASD (or arrows), aim with the mouse, left click shoots.
 const KEYMAP_MOUSE = {
@@ -86,7 +101,10 @@ const KEYMAP_MOUSE = {
 // Keys whose browser default (scrolling, button activation) must be suppressed.
 const GAME_KEYS = new Set([].concat(...KEYMAP.map(m => [].concat(...Object.values(m)))));
 
-const DEFAULT_OPTIONS = { friendlyFire: true, aimLine: true, steering: 'tank', music: true, sound: true, touchControls: 'auto' };
+const DEFAULT_OPTIONS = {
+  friendlyFire: true, aimLine: true, steering: 'tank', music: true, sound: true, touchControls: 'auto',
+  turretAim: true, handling: 'rebirth',
+};
 
 const FONT = '"Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';
 

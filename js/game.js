@@ -42,6 +42,7 @@ class TankGame {
     this.scores = [0, 0];
     this.missionKills = [0, 0];
     this.bonusLife = false;
+    this.gamepads = new GamepadAdapter();
 
     this.resize();
     this.touch = new TouchControls(this);
@@ -94,6 +95,7 @@ class TankGame {
   // Build the world and its tanks from a level map.
   setupLevel(level, seed, nPlayers) {
     if (this.touch) this.touch.resetMatch();
+    if (this.gamepads) this.gamepads.reset();
     this.world = new World(level, seed);
     this.tanks = []; this.bullets = []; this.mines = []; this.particles = []; this.floaters = [];
     this.wrecks = [];
@@ -251,6 +253,7 @@ class TankGame {
     this.prevState = this.state;
     this.state = 'paused';
     this.keys.clear();
+    if (this.gamepads) this.gamepads.reset();
     Save.write();
     UI.show('pause');
     if (this.touch) this.touch.sync();
@@ -372,6 +375,8 @@ class TankGame {
     t.x = w.x; t.y = w.y;
     t.vx = 0; t.vy = 0;
     t.move = 0; t.rot = 0;
+    t.speed = 0; t.desiredAngle = t.angle;
+    t.stunShoot = 0; t.stunMine = 0;
     t.invuln = REVIVE_SHIELD;
     t.cooldown = 0.3;
     t.fireHeld = 0; t.holdMined = false;
@@ -395,7 +400,10 @@ class TankGame {
     const input = {
       up: any(map.up), down: any(map.down), left: any(map.left), right: any(map.right), fire: any(map.fire),
       mouseAim: this.mouseAim, aim: null,
+      turretTurn: 0, moveAngle: null, steerPad: false, fireOnce: false, mineOnce: false,
     };
+    if (map.turretCCW && any(map.turretCCW)) input.turretTurn -= 1;
+    if (map.turretCW && any(map.turretCW)) input.turretTurn += 1;
     if (this.mouseAim && this.mouse.seen) {
       const t = this.tanks.find(p => p.playerIndex === i);
       if (t) input.aim = Math.atan2(this.mouse.y - t.y, this.mouse.x - t.x);
@@ -406,12 +414,21 @@ class TankGame {
         input.mouseAim = true;              // free-aim steering, reverse allowed
         input.aim = step.aim;               // overrides mouse aim, even when null
         input.touchMove = step.moveAngle;
+        if (step.moveAngle != null) { input.moveAngle = step.moveAngle; input.steerPad = true; }
         input.touchFireOnce = step.tap;
         input.touchAutoFire = step.autoFire;
         input.touchMine = step.mine;
         input.fire = false;                 // disables hold-to-mine and charge ring
       }
     }
+    const pad = this.gamepads && this.gamepads.readStep(i);
+    if (pad) {
+      if (pad.moveAngle != null) { input.moveAngle = pad.moveAngle; input.steerPad = true; }
+      if (pad.aim != null) input.aim = pad.aim;
+      if (pad.fireOnce) input.fireOnce = true;
+      if (pad.mineOnce) input.mineOnce = true;
+    }
+    if (input.turretTurn) input.aim = null; // keyboard turret keys win over a kept gamepad aim
     return input;
   }
 
@@ -483,7 +500,7 @@ class TankGame {
       if (p) p.fireQueued = true;
     });
     window.addEventListener('mousedown', () => Sound.unlock());
-    window.addEventListener('blur', () => { this.keys.clear(); this.pause(); });
+    window.addEventListener('blur', () => { this.keys.clear(); this.gamepads.reset(); this.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
     window.addEventListener('pagehide', () => Save.write()); // keep stats from the current mission
   }
@@ -556,6 +573,7 @@ class TankGame {
     requestAnimationFrame(t => this.frame(t));
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
+    this.pollGamepad(dt * 1000);
     if (this.state !== 'paused') {
       this.acc += dt;
       let n = 0;
@@ -566,6 +584,31 @@ class TankGame {
     this.updateCursor();
     this.render();
     if (this.touch) this.touch.sync();
+  }
+
+  // ---- gamepads (optional) --------------------------------------------------
+  pollGamepad(dtMs) {
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+    let list = null;
+    try { list = navigator.getGamepads(); } catch (e) { return; }
+    this.gamepads.poll(list, {
+      onStart: () => {
+        if (this.state === 'paused') this.resume();
+        else if (UI.current === null) this.pause();
+      },
+      isMenuActive: () => UI.current !== null,
+      onMenu: dir => UI.focusMove(dir),
+      onConfirm: () => UI.confirmFocused(),
+      onBack: () => { if (UI.current !== null) UI.back(); },
+      onFire: slot => {
+        Sound.unlock();
+        if (this.state === 'intro' && UI.current === null) {
+          this.skipIntro();
+          this.gamepads.pendingFire[slot] = 0; // skipping the intro must not fire a shot
+        }
+      },
+      onActivity: () => Sound.unlock(),
+    }, dtMs);
   }
 
   // Title screen gets the calm version, battles the full march; jingles play in between.
