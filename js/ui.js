@@ -128,6 +128,20 @@ const UI = {
     this.buildMissionGrid();
     this.buildEnemyGrid();
     this.selPlayers = Save.data.progress?.players || 2;
+    document.addEventListener('fullscreenchange', () => this.refreshFullscreenButtons());
+    this.refreshFullscreenButtons();
+  },
+
+  refreshFullscreenButtons() {
+    const t = this.game && this.game.touch;
+    if (!t || typeof t.fullscreenActive !== 'boolean') return;
+    const active = t.fullscreenActive;
+    const unavailable = t.fullscreenUnavailable;
+    const label = active ? 'Exit fullscreen' : unavailable ? 'Fullscreen unavailable' : 'Fullscreen';
+    for (const b of document.querySelectorAll('[data-action="fullscreen"]')) {
+      if (b.textContent !== label) b.textContent = label;
+      b.disabled = !active && unavailable;
+    }
   },
 
   show(name) {
@@ -149,6 +163,7 @@ const UI = {
       const first = this.screens[name].querySelector('.btn.primary:not([hidden]), .btn:not([hidden])');
       if (first) first.focus({ preventScroll: true });
     }
+    this.refreshFullscreenButtons();
     if (this.game && this.game.touch) this.game.touch.sync();
   },
 
@@ -176,6 +191,11 @@ const UI = {
       case 'restart': g.restartMission(); break;
       case 'quit': g.quitToMenu(); break;
       case 'retry': g.retryAfterGameOver(); break;
+      case 'fullscreen':
+        if (g.touch && g.touch.toggleFullscreen) {
+          g.touch.toggleFullscreen().then(() => this.refreshFullscreenButtons());
+        }
+        break;
       case 'mission': g.newGame(this.selPlayers, +btn.dataset.index); break;
       case 'editor': Editor.open(); break;
       case 'custom': {

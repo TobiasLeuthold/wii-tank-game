@@ -9,6 +9,8 @@ class TouchControls {
     this.adapter = new TouchAdapter();
     this.sawTouch = false;
     this._active = false;
+    this.immersive = false;
+    this.fullscreenFailed = false;
     this._layoutKey = '';
     this._lastW = window.innerWidth;
     this._lastH = window.innerHeight;
@@ -64,7 +66,20 @@ class TouchControls {
 
     window.addEventListener('blur', () => this.clearPointers());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.clearPointers(); });
-    window.addEventListener('pagehide', () => this.clearPointers());
+    window.addEventListener('pagehide', () => {
+      this.setImmersive(false);
+      this.clearPointers();
+    });
+
+    // Entering or leaving fullscreen changes the viewport: drop fingers and
+    // recompute the stage and touch layout.
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement !== document.documentElement) this.setImmersive(false);
+      this.clearPointers();
+      this._layoutKey = '';
+      this.game.resize();
+      this.sync();
+    });
 
     this.sync();
   }
@@ -180,6 +195,45 @@ class TouchControls {
 
   get active() {
     return this.isActive();
+  }
+
+  get fullscreenActive() {
+    return document.fullscreenElement === document.documentElement || this.immersive;
+  }
+
+  get fullscreenUnavailable() {
+    return this.fullscreenFailed;
+  }
+
+  setImmersive(on) {
+    this.immersive = !!on;
+    document.body.classList.toggle('immersive', this.immersive);
+  }
+
+  async toggleFullscreen() {
+    this.fullscreenFailed = false;
+    const root = document.documentElement;
+    if (typeof root.requestFullscreen === 'function') {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else if (document.fullscreenEnabled) {
+          await root.requestFullscreen();
+        } else {
+          this.setImmersive(!this.immersive);
+        }
+      } catch (err) {
+        // Real Fullscreen API exists but the request was denied. Do not enter the
+        // cosmetic fallback at the same time; report it as unavailable instead.
+        this.fullscreenFailed = document.fullscreenElement !== root;
+      }
+    } else {
+      this.setImmersive(!this.immersive);
+    }
+    this.clearPointers();
+    this._layoutKey = '';
+    this.game.resize();
+    this.sync();
   }
 
   player0() {

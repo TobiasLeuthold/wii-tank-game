@@ -20,6 +20,7 @@ Double-click `index.html`. It opens in Chrome or Edge.
 
 In 2-player mode, tap left/right to turn just a little for long shots; hold to turn faster.
 Esc / P pauses, and M turns music on/off.
+Use the **Fullscreen** button on the title or pause screen to hide the browser bars. On Android Chrome and Brave it enters real fullscreen. If the browser blocks fullscreen, the button shows **Fullscreen unavailable**.
 
 On a phone or tablet, 1-player campaign missions and 1-player custom levels show touch controls: a floating drive pad on the left, an aim and fire pad on the right, a Mine/Detonate button, and a Pause button. The Mine button lays one mine; press it again to detonate that mine right away. The blast can hurt you and your teammate (it follows the Friendly fire option). Rotate the phone sideways for a larger view if you like. If the controls do not show, or you want to force them, set **Options → Touch controls** to **Auto**, **On**, or **Off**. Touch controls are only for 1-player campaign and custom levels.
 

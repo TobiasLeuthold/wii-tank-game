@@ -95,8 +95,19 @@ h3 { margin: 0 0 8px; font-size: 20px; }
 .btn.primary { background: var(--blue); color: #fff; }
 .btn.primary:hover, .btn.primary:focus-visible { background: #4f9cec; }
 .btn.ghost { border-color: #b9cde3; color: var(--muted); }
+.btn.ghost:disabled:hover, .btn.ghost:disabled:focus-visible { background: #fff; }
 .btn small { display: block; font-size: 13px; font-weight: 500; opacity: 0.9; }
 .btn[hidden] { display: none; }
+.btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+.btn:disabled:hover, .btn:disabled:focus-visible { background: #fff; }
+
+/* Fullscreen: the root element fills the display; the stage keeps its
+   centered layout from game.resize(). */
+html:fullscreen { background: #120f0c; }
+/* Fallback when the browser has no Fullscreen API (or denies it). Cosmetic only;
+   it does not change the stage or arena geometry. */
+body.immersive { background: #120f0c; }
+body.immersive #stage { border-radius: 0; box-shadow: none; }
 
 /* segmented 1P/2P toggle */
 .seg { display: inline-flex; border: 3px solid var(--blue); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
