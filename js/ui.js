@@ -449,9 +449,10 @@ const UI = {
     }
   },
 
-  showGameOver(mission) {
-    document.getElementById('gameover-info').textContent =
-      `You made it to Mission ${mission + 1}. Try again from there with ${START_LIVES} lives.`;
+  showGameOver(mission, custom = false) {
+    document.getElementById('gameover-info').textContent = custom
+      ? `Out of lives on this level. Try again with ${START_LIVES} lives.`
+      : `You made it to Mission ${mission + 1}. Try again from there with ${START_LIVES} lives.`;
     this.show('gameover');
   },
 

@@ -272,6 +272,37 @@ function explodeMine(game, m) {
   if (changed) game.rebuildLayers();
 }
 
+// Build a player tank at its mission spawn point.
+function spawnPlayerTank(world, i) {
+  const sp = world.players[i] || world.players[0] || { gx: 2, gy: 2 + i * 2 };
+  const center = c => (c + 0.5) * CELL;
+  return new Tank({
+    team: 'player', playerIndex: i, stats: PLAYER_STATS, body: PLAYER_STYLE[i].body,
+    x: center(sp.gx), y: center(sp.gy), angle: sp.gx > GW / 2 ? Math.PI : 0,
+  });
+}
+
+// A lost life keeps the mission going: dead enemies stay dead, surviving
+// enemies keep their place, and the players start again at their spawn points.
+// Kills, score and mission time are not reset or counted again.
+function resetAfterLifeLost(game) {
+  const liveEnemies = game.tanks.filter(t => t.team === 'enemy' && t.alive);
+  for (const t of liveEnemies) {
+    t.bulletCount = 0;
+    t.mineCount = 0;
+    t.cooldown = Math.max(t.cooldown, 1.0); // short grace at the new spawns
+    if (t.ai) { t.ai.fireWait = -1; t.ai.burstLeft = 0; }
+  }
+  const players = [];
+  for (let i = 0; i < game.numPlayers; i++) players.push(spawnPlayerTank(game.world, i));
+  game.tanks = [...liveEnemies, ...players];
+  game.bullets = [];
+  game.mines = [];
+  game.particles = [];
+  game.floaters = [];
+  game.wrecks = [];
+}
+
 // ---- per-step updates -----------------------------------------------------
 function resolveTankCollisions(game, t) {
   game.world.pushCircleOut(t, TANK_R);

@@ -106,13 +106,7 @@ class TankGame {
     this.newDecals();
     this.rebuildLayers();
     const w = this.world, center = c => (c + 0.5) * CELL;
-    for (let i = 0; i < nPlayers; i++) {
-      const sp = w.players[i] || w.players[0] || { gx: 2, gy: 2 + i * 2 };
-      this.tanks.push(new Tank({
-        team: 'player', playerIndex: i, stats: PLAYER_STATS, body: PLAYER_STYLE[i].body,
-        x: center(sp.gx), y: center(sp.gy), angle: sp.gx > GW / 2 ? Math.PI : 0,
-      }));
-    }
+    for (let i = 0; i < nPlayers; i++) this.tanks.push(spawnPlayerTank(w, i));
     for (const e of w.enemies) {
       const t = new Tank({
         team: 'enemy', stats: ENEMY_TYPES[e.type], typeKey: e.type, x: center(e.gx), y: center(e.gy), angle: Math.PI,
@@ -269,11 +263,18 @@ class TankGame {
 
   restartMission() {
     if (this.mode === 'versus') { this.startVersus(); return; }
-    if (this.mode === 'custom') { UI.hide(); this.loadCustom(); return; }
-    for (let i = 0; i < 2; i++) this.scores[i] -= this.missionKills[i];
+    if (this.mode === 'custom') { UI.hide(); this.dropMissionKills(); this.loadCustom(); return; }
     this.bonusLife = false;
     UI.hide();
+    this.dropMissionKills();
     this.loadMission(this.missionIndex);
+  }
+
+  // Undo the kills scored in the current mission attempt before a full reset,
+  // so a restarted or retried mission does not count them twice.
+  dropMissionKills() {
+    for (let i = 0; i < 2; i++) this.scores[i] -= this.missionKills[i];
+    this.missionKills = [0, 0];
   }
 
   quitToMenu() {
@@ -293,7 +294,9 @@ class TankGame {
     this.lives = START_LIVES;
     this.bonusLife = false;
     UI.hide();
-    this.loadMission(this.missionIndex);
+    this.dropMissionKills();
+    if (this.mode === 'custom' && this.custom) this.loadCustom();
+    else this.loadMission(this.missionIndex);
   }
 
   missionCleared() {
@@ -338,19 +341,45 @@ class TankGame {
 
   afterFailed() {
     if (this.mode === 'custom') {
-      // Testing from the editor goes straight back to editing; otherwise retry.
-      if (this.custom.returnTo === 'editor') this.leaveCustom(); else this.loadCustom();
+      // Testing from the editor goes straight back to editing; otherwise a lost
+      // life follows the same rule as the campaign.
+      if (this.custom.returnTo === 'editor') { this.leaveCustom(); return; }
+      this.lives--;
+      this.bonusLife = false;
+      if (this.lives <= 0) {
+        this.state = 'gameover';
+        this.dropMissionKills();
+        UI.showGameOver(this.missionIndex, true);
+      } else {
+        this.startNextLife();
+      }
       return;
     }
     this.lives--;
     this.bonusLife = false;
     if (this.lives <= 0) {
       this.state = 'gameover';
+      this.dropMissionKills();
       Save.setProgress({ mission: this.missionIndex, lives: START_LIVES, players: this.numPlayers, scores: [...this.scores] });
       UI.showGameOver(this.missionIndex);
     } else {
-      this.loadMission(this.missionIndex);
+      this.startNextLife();
     }
+  }
+
+  // Start the next life in the same mission (dead enemies stay dead).
+  startNextLife() {
+    resetAfterLifeLost(this);
+    this.newEnemies = [];
+    this.state = 'intro';
+    this.stateTimer = 2.6;
+    this.introAge = 0;
+    if (this.touch) this.touch.resetMatch();
+    if (this.gamepads) this.gamepads.reset();
+    Sound.jingle('start');
+    if (this.mode === 'campaign') {
+      Save.setProgress({ mission: this.missionIndex, lives: this.lives, players: this.numPlayers, scores: [...this.scores] });
+    } else Save.write();
   }
 
   // ---- co-op revive -------------------------------------------------------
@@ -696,7 +725,10 @@ class TankGame {
   }
 }
 
-const game = new TankGame(document.getElementById('game'));
-UI.init(game);
-Editor.init(game);
-UI.show('title');
+const game = (typeof document !== 'undefined' && document.getElementById && document.getElementById('game'))
+  ? new TankGame(document.getElementById('game')) : null;
+if (game) {
+  UI.init(game);
+  Editor.init(game);
+  UI.show('title');
+}
