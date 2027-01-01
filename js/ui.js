@@ -77,12 +77,12 @@ function fmtPct(part, whole) { return whole ? `${Math.round((100 * part) / whole
 // What makes each enemy special, for the "Enemy tanks" screen.
 const ENEMY_INFO = {
   B: 'Never moves. Its turret wobbles around, so many of its shots miss. A good first target.',
-  A: 'Drives around slowly and fires a single bouncing shot as soon as it has a line on you.',
+  A: 'Drives around at a medium pace and fires a single bouncing shot as soon as it has a line on you.',
   T: 'Slow, but fires fast rockets. Rockets don’t bounce; they pop on the first wall.',
   Y: 'Lays up to 4 mines and drives away from them. Watch the places it has been.',
   R: 'Fires 3 shots in a quick burst. Keep a wall between you and it.',
-  G: 'Stationary sniper. Its fast rockets bounce twice, and it finds bank shots around walls.',
-  P: 'Fast and aggressive. Keeps up to 5 shots out, lays mines, dodges and finds bank shots.',
+  G: 'Stationary sniper. Its fast rockets bounce twice, and its aim swings wide so many shots miss. Sharp difficulty finds bank shots.',
+  P: 'Fast and aggressive. Keeps up to 5 shots out, lays mines and dodges. Sharp difficulty finds bank shots.',
   W: 'Turns invisible once the mission starts. Its tread marks and gun smoke give it away.',
   K: 'The fastest tank. Fires fast rockets, dodges almost every shot and lays mines.',
 };
@@ -97,7 +97,7 @@ function enemyTraits(s) {
   out.push([`${s.maxBullets} ${rocket ? 'rocket' : 'shot'}${s.maxBullets > 1 ? 's' : ''} at once`, rocket]);
   out.push([s.bounces === 0 ? 'No bounce' : s.bounces === 1 ? '1 bounce' : `${s.bounces} bounces`, s.bounces > 1]);
   if (s.burst > 1) out.push([`${s.burst}-shot burst`, true]);
-  if (s.aim === 'smart') out.push(['Bank shots', true]);
+  if (s.aim === 'smart') out.push(['Bank shots (Sharp)', true]);
   else if (s.aim === 'lazy') out.push(['Wobbly aim', false]);
   if (s.mines > 0) out.push([`Mines ×${s.mines}`, true]);
   if (s.dodge >= 0.5) out.push(['Dodges', true]);
