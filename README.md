@@ -37,7 +37,8 @@ On a phone or tablet, 1-player campaign missions and 1-player custom levels show
 - Versus mode: P1 vs P2 in 5 arenas, first to 3 round wins.
 - Level editor: paint your own levels, test them, save them under "My levels" and share them as codes.
 - Progress saves automatically in the browser. Use **Continue** to resume, or **Select mission** to start any mission.
-- Options for an aim line, friendly fire, steering style, turret aim, handling (Rebirth / Classic), touch controls (Auto / On / Off), music and sound effects.
+- Options for an aim line, friendly fire, steering style, turret aim, difficulty (Wii style / Sharp), handling (Rebirth / Classic), touch controls (Auto / On / Off), music and sound effects.
+- Difficulty: **Wii style** (default) uses the Wii Play aiming rules and keeps dead enemies dead after a lost life. **Sharp** keeps the old smart AI and starts the whole mission again after a lost life.
 - Rebirth handling (default): hull accelerates and slows, turns toward the key or stick direction, flips when the direction is behind, and stops briefly after firing or laying a mine. Set Handling to Classic for the old instant-speed steering.
 - Mines use the TanksRebirth rule: the owner must leave the blast area first, then any tank inside starts a 0.5 s fuse. The blast still follows the Friendly fire option.
 

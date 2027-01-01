@@ -367,8 +367,14 @@ class TankGame {
     }
   }
 
-  // Start the next life in the same mission (dead enemies stay dead).
+  // Start the next life in the same mission. Wii style keeps dead enemies
+  // dead; Sharp keeps the old smart AI and reloads the whole mission.
   startNextLife() {
+    if (this.options.difficulty === 'sharp' && (this.mode === 'campaign' || this.mode === 'custom')) {
+      this.dropMissionKills();
+      if (this.mode === 'custom') this.loadCustom(); else this.loadMission(this.missionIndex);
+      return;
+    }
     resetAfterLifeLost(this);
     this.newEnemies = [];
     this.state = 'intro';

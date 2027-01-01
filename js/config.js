@@ -103,7 +103,7 @@ const GAME_KEYS = new Set([].concat(...KEYMAP.map(m => [].concat(...Object.value
 
 const DEFAULT_OPTIONS = {
   friendlyFire: true, aimLine: true, steering: 'tank', music: true, sound: true, touchControls: 'auto',
-  turretAim: true, handling: 'rebirth',
+  turretAim: true, handling: 'rebirth', difficulty: 'wii', // 'wii' = Wii-style AI, 'sharp' = old smart AI
 };
 
 const FONT = '"Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';

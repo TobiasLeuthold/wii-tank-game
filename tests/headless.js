@@ -27,7 +27,7 @@ const EXPORTS = `({
   updateBullets, updateMines, tryFire, tryLayMine, killTank,
   resetAfterLifeLost, spawnPlayerTank, LEVELS, ENEMY_TYPES, DEFAULT_OPTIONS,
   Save, Stats, UI, TankGame, Art, parTime, levelEnemies, PLAYER_STATS, STEP,
-  MINE_BLAST, CELL, GW, GH, ROWS, COLS,
+  MINE_BLAST, CELL, GW, GH, ROWS, COLS, localStorage,
   WII_AI: typeof WII_AI === 'undefined' ? undefined : WII_AI,
   WII_SHOT_CONE: typeof WII_SHOT_CONE === 'undefined' ? undefined : WII_SHOT_CONE,
   WII_SELF_CONE: typeof WII_SELF_CONE === 'undefined' ? undefined : WII_SELF_CONE

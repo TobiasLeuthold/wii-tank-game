@@ -247,6 +247,7 @@ const UI = {
         const o = { ...g.options }, key = btn.dataset.key;
         if (key === 'steering') o.steering = o.steering === 'tank' ? 'direct' : 'tank';
         else if (key === 'handling') o.handling = o.handling === 'rebirth' ? 'classic' : 'rebirth';
+        else if (key === 'difficulty') o.difficulty = o.difficulty === 'wii' ? 'sharp' : 'wii';
         else if (key === 'touchControls') {
           o.touchControls = o.touchControls === 'on' ? 'off' : o.touchControls === 'off' ? 'auto' : 'on';
         } else o[key] = !o[key];
@@ -442,6 +443,9 @@ const UI = {
         const v = o.touchControls === 'on' ? 'On' : o.touchControls === 'off' ? 'Off' : 'Auto';
         b.textContent = v;
         b.classList.toggle('off', o.touchControls === 'off');
+      } else if (k === 'difficulty') {
+        b.textContent = o.difficulty === 'sharp' ? 'Sharp' : 'Wii style';
+        b.classList.toggle('off', o.difficulty === 'sharp');
       } else {
         b.textContent = o[k] ? 'On' : 'Off';
         b.classList.toggle('off', !o[k]);
