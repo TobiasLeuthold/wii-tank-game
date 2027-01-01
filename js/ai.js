@@ -5,7 +5,12 @@
 // its turret toward a firing solution (smart tanks also search for ricochet
 // shots) and fires once a simulated shot would actually hit a player.
 
+function wiiParams(t) {
+  return WII_AI[t.typeKey] || WII_AI.B;
+}
+
 function createAI(t) {
+  const wii = wiiParams(t);
   return {
     path: [], repath: rand(0.2, 1.2), fleeing: false,
     aimTimer: 0, aimAngle: t.turret, noise: 0,
@@ -14,6 +19,9 @@ function createAI(t) {
     dodgeTimer: 0, dodgeAngle: 0, threatTimer: 0,
     mineTimer: rand(2, 6),
     stuckTimer: 0, lastX: t.x, lastY: t.y,
+    wiiAimAngle: t.turret,
+    wiiRetarget: 0,
+    wiiShot: rand(wii.shotMinTicks, wii.shotMaxTicks) / 60,
   };
 }
 
@@ -29,8 +37,14 @@ function updateAI(game, t, dt) {
 
   if (t.stats.speed > 0) aiMove(game, t, ai, dt, target);
   else { t.move = 0; t.rot = 0; }
-  aiAim(game, t, ai, dt, target);
-  aiFire(game, t, ai, dt);
+  const wii = !game.options || game.options.difficulty !== 'sharp';
+  if (wii) {
+    aiWiiAim(game, t, ai, dt, target);
+    aiWiiFire(game, t, ai, dt);
+  } else {
+    aiAim(game, t, ai, dt, target);
+    aiFire(game, t, ai, dt);
+  }
   if (t.maxMines > 0) aiMines(game, t, ai, dt, target);
 }
 
@@ -181,6 +195,82 @@ function findRicochet(game, t, samples) {
     }
   }
   return best;
+}
+
+// ---- Wii-style aiming ----------------------------------------------------
+// No target leading and no ricochet search: every few ticks the turret target
+// is the direction to the player plus a random error, and a random shot timer
+// fires when the traced path has an enemy in its cone and no self or ally.
+function aiWiiAim(game, t, ai, dt, target) {
+  const p = wiiParams(t);
+  ai.wiiRetarget -= dt;
+  if (ai.wiiRetarget <= 0) {
+    ai.wiiRetarget = p.retargetTicks / 60;
+    const toTarget = Math.atan2(target.y - t.y, target.x - t.x);
+    ai.wiiAimAngle = normAngle(toTarget + (p.error ? rand(-p.error, p.error) : 0));
+  }
+  const d = angleDiff(t.turret, ai.wiiAimAngle), step = p.turretTurn * dt;
+  t.turret = normAngle(t.turret + clamp(d, -step, step));
+}
+
+// Straight segments of the shot path from the barrel tip, including bounces.
+function wiiShotSegments(game, t, angle) {
+  const w = game.world, s = t.stats;
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  const startX = t.x + dx * (BARREL_LEN + 2), startY = t.y + dy * (BARREL_LEN + 2);
+  if (w.segmentHitsWall(t.x, t.y, startX, startY, BULLET_R)) return [];
+  const p = { x: startX, y: startY, vx: dx, vy: dy };
+  const segs = [];
+  let sx = startX, sy = startY, sdx = dx, sdy = dy;
+  let left = s.bounces;
+  const maxLen = 1500, stepLen = 4;
+  for (let len = 0; len < maxLen; len += stepLen) {
+    if (w.stepProjectile(p, stepLen)) {
+      segs.push({ x: sx, y: sy, dx: sdx, dy: sdy, len: Math.hypot(p.x - sx, p.y - sy) });
+      if (left-- <= 0) return segs;
+      sx = p.x; sy = p.y; sdx = p.vx; sdy = p.vy;
+    }
+  }
+  segs.push({ x: sx, y: sy, dx: sdx, dy: sdy, len: Math.hypot(p.x - sx, p.y - sy) });
+  return segs;
+}
+
+function wiiInCone(tank, segs, from, half) {
+  const cos = Math.cos(half);
+  for (let i = from; i < segs.length; i++) {
+    const seg = segs[i];
+    const vx = tank.x - seg.x, vy = tank.y - seg.y;
+    const d = Math.hypot(vx, vy);
+    if (d > seg.len) continue;
+    if (d < 1e-6) return true;
+    if ((vx / d) * seg.dx + (vy / d) * seg.dy > cos) return true;
+  }
+  return false;
+}
+
+// Which tanks of each kind sit in the shot path cones.
+function wiiShotCones(game, t, angle) {
+  const segs = wiiShotSegments(game, t, angle);
+  const out = { self: false, friendly: false, hostile: false };
+  if (!segs.length) return out;
+  for (const o of game.tanks) {
+    if (!o.alive) continue;
+    if (o === t) out.self = out.self || wiiInCone(o, segs, 1, WII_SELF_CONE);
+    else if (o.team === t.team) out.friendly = out.friendly || wiiInCone(o, segs, 0, WII_SHOT_CONE);
+    else out.hostile = out.hostile || wiiInCone(o, segs, 0, WII_SHOT_CONE);
+  }
+  return out;
+}
+
+function aiWiiFire(game, t, ai, dt) {
+  const p = wiiParams(t);
+  ai.wiiShot -= dt;
+  if (ai.wiiShot > 0) return;
+  ai.wiiShot = rand(p.shotMinTicks, p.shotMaxTicks) / 60;
+  if (t.cooldown > 0 || t.bulletCount >= t.stats.maxBullets) return;
+  const cones = wiiShotCones(game, t, t.turret);
+  if (!cones.hostile || cones.self || cones.friendly) return;
+  tryFire(game, t);
 }
 
 function aiAim(game, t, ai, dt, target) {

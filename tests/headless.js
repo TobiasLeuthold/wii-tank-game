@@ -24,6 +24,7 @@ function mulberry32(a) {
 
 const EXPORTS = `({
   Tank, Bullet, Mine, World, updateAI, createAI, moveTank, controlPlayer,
+  wiiParams, wiiShotCones, wiiShotSegments, aiWiiAim, aiWiiFire,
   updateBullets, updateMines, tryFire, tryLayMine, killTank,
   resetAfterLifeLost, spawnPlayerTank, LEVELS, ENEMY_TYPES, DEFAULT_OPTIONS,
   Save, Stats, UI, TankGame, Art, parTime, levelEnemies, PLAYER_STATS, STEP,

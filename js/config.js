@@ -85,6 +85,27 @@ const ENEMY_TYPES = {
   K: { name: 'Black',  body: '#2c2c31', speed: 120, turn: 4.4, turretTurn: 3.4, bulletSpeed: SPEED_ROCKET + 30, bounces: 0, maxBullets: 2, cooldown: 0.7,  burst: 1, aim: 'smart',  mines: 2, mineRate: 0.25, dodge: 0.9,  aggro: 0.7,  reaction: 0.15, spread: 0.035 },
 };
 
+// ---- Wii-style AI aiming (values from TanksRebirth AIManager, 60 ticks/s) --
+// Matches the source parameters: turretTurn = TurretSpeed * 60 rad/s,
+// retargetTicks = TurretMovementTimer, error = AimOffset half-angle,
+// shotMinTicks..shotMaxTicks = RandomTimerMinShoot..RandomTimerMaxShoot.
+// Green and Black are kept here so their hit rate can be tuned.
+const WII_AI = {
+  B: { turretTurn: 0.6, retargetTicks: 60, error: 170 * Math.PI / 180, shotMinTicks: 30, shotMaxTicks: 45 },
+  A: { turretTurn: 0.6, retargetTicks: 45, error: 40 * Math.PI / 180,  shotMinTicks: 30, shotMaxTicks: 45 },
+  T: { turretTurn: 3.0, retargetTicks: 8,  error: 0,                 shotMinTicks: 5,  shotMaxTicks: 10 },
+  Y: { turretTurn: 1.2, retargetTicks: 30, error: 40 * Math.PI / 180,  shotMinTicks: 30, shotMaxTicks: 45 },
+  R: { turretTurn: 1.2, retargetTicks: 20, error: 40 * Math.PI / 180,  shotMinTicks: 5,  shotMaxTicks: 10 },
+  P: { turretTurn: 1.8, retargetTicks: 20, error: 40 * Math.PI / 180,  shotMinTicks: 5,  shotMaxTicks: 10 },
+  G: { turretTurn: 1.2, retargetTicks: 30, error: 80 * Math.PI / 180,  shotMinTicks: 5,  shotMaxTicks: 10 },
+  W: { turretTurn: 1.8, retargetTicks: 30, error: 40 * Math.PI / 180,  shotMinTicks: 5,  shotMaxTicks: 10 },
+  K: { turretTurn: 1.8, retargetTicks: 20, error: 5 * Math.PI / 180,   shotMinTicks: 5,  shotMaxTicks: 10 },
+};
+// Firing checks a 20 degree half-angle cone around every segment of the shot
+// path. The self cone is checked only after the first bounce.
+const WII_SHOT_CONE = 20 * Math.PI / 180;
+const WII_SELF_CONE = 5 * Math.PI / 180;
+
 // ---- Controls -------------------------------------------------------------
 const KEYMAP = [
   { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'],
