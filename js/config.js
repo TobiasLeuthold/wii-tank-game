@@ -123,7 +123,7 @@ const KEYMAP_MOUSE = {
 const GAME_KEYS = new Set([].concat(...KEYMAP.map(m => [].concat(...Object.values(m)))));
 
 const DEFAULT_OPTIONS = {
-  friendlyFire: true, aimLine: true, steering: 'tank', music: true, sound: true, touchControls: 'auto',
+  friendlyFire: true, aimLine: false, steering: 'tank', music: true, sound: true, touchControls: 'auto',
   turretAim: true, handling: 'rebirth', difficulty: 'wii', // 'wii' = Wii-style AI, 'sharp' = old smart AI
 };
 
