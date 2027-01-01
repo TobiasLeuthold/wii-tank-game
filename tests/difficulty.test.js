@@ -42,6 +42,20 @@ test('options screen and docs expose the Difficulty setting', () => {
   assert.match(readme, /Sharp/);
 });
 
+test('Wii style uses the Wii aim/fire path and Sharp uses the old one', () => {
+  for (const [difficulty, used, unused] of [['wii', 'wiiAimAngle', 'aimAngle'], ['sharp', 'aimAngle', 'wiiAimAngle']]) {
+    const app = createApp(25);
+    const level = makeLevel(app, [['T', 8, 7]]);
+    const g = makeGame(app, { level, players: 1, options: { difficulty } });
+    const t = enemies(g)[0];
+    t.ai.aimTimer = 0; t.ai.wiiRetarget = 0;
+    t.ai.aimAngle = 123; t.ai.wiiAimAngle = 123;
+    app.updateAI(g, t, app.STEP);
+    assert.notEqual(t.ai[used], 123, difficulty + ' updates ' + used);
+    assert.equal(t.ai[unused], 123, difficulty + ' leaves ' + unused + ' alone');
+  }
+});
+
 test('Wii style keeps dead enemies dead after a lost life', () => {
   const app = createApp(22);
   const level = makeLevel(app, [['B', 18, 3], ['A', 18, 11]]);

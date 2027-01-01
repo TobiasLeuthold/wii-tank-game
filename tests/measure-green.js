@@ -1,7 +1,7 @@
 'use strict';
 
-// Seeded Green hit-rate check in a clear open field (300 px away, stationary
-// player). Run: node tests/measure-green.js [seconds] [seeds]
+// Seeded Green hit-rate check in a clear open field (6 tiles / 240 px away,
+// stationary player). Run: node tests/measure-green.js [seconds] [seeds]
 
 const { createApp, makeLevel, makeGame } = require('./headless');
 
@@ -47,7 +47,7 @@ for (let s = 1; s <= SEEDS; s++) {
 
 console.log(JSON.stringify({
   enemy: 'Green',
-  scenario: 'open field, player 8 tiles away, 2-player-free solo target',
+  scenario: 'open field, stationary solo player 6 tiles (240 px) away',
   secondsPerSeed: SECONDS,
   seeds: SEEDS,
   shots,

@@ -291,7 +291,14 @@ function resetAfterLifeLost(game) {
     t.bulletCount = 0;
     t.mineCount = 0;
     t.cooldown = Math.max(t.cooldown, 1.0); // short grace at the new spawns
-    if (t.ai) { t.ai.fireWait = -1; t.ai.burstLeft = 0; }
+    if (t.ai) {
+      // Drop paths and timers aimed at the dead life; plan again for the new spawns.
+      t.ai.fireWait = -1; t.ai.burstLeft = 0;
+      t.ai.path = []; t.ai.repath = 0; t.ai.fleeing = false;
+      t.ai.dodgeTimer = 0; t.ai.threatTimer = 0; t.ai.aimTimer = 0;
+      t.ai.wiiRetarget = 0; t.ai.checkTimer = 0;
+      t.ai.stuckTimer = 0; t.ai.lastX = t.x; t.ai.lastY = t.y;
+    }
   }
   const players = [];
   for (let i = 0; i < game.numPlayers; i++) players.push(spawnPlayerTank(game.world, i));

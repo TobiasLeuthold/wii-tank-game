@@ -18,6 +18,7 @@ test('solo: a lost life keeps dead enemies dead and does not recount kills', () 
   assert.equal(g.missionKills[0], 1);
   g.missionTime = 12.5;
   g.bullets = [{ alive: true }]; g.mines = [{ alive: true }];
+  e1.ai.path = [[3, 3]]; e1.ai.repath = 2; e1.ai.fleeing = true;
 
   g.afterFailed();
 
@@ -32,6 +33,9 @@ test('solo: a lost life keeps dead enemies dead and does not recount kills', () 
   assert.equal(g.missionTime, 12.5);
   assert.equal(g.bullets.length, 0);
   assert.equal(g.mines.length, 0);
+  assert.equal(enemies(g)[0].ai.path.length, 0, 'surviving enemy drops its old path');
+  assert.equal(enemies(g)[0].ai.repath, 0, 'surviving enemy plans again for the new spawns');
+  assert.equal(enemies(g)[0].ai.fleeing, false);
 
   // Killing the survivor adds one more kill, not a recount of the first.
   assert.equal(app.killTank(g, enemies(g)[0], players(g)[0]), true);
