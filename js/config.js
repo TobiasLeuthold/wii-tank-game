@@ -90,8 +90,8 @@ const KEYMAP = [
   { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'],
     fire: ['Space'], mine: ['KeyE', 'KeyQ'], turretCCW: ['KeyZ'], turretCW: ['KeyX'] },
   { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'],
-    fire: ['Digit0', 'Numpad0'], mine: ['NumpadDecimal', 'NumpadEnter', 'Enter', 'ControlRight', 'Period'],
-    turretCCW: ['Comma'], turretCW: ['Slash'] },
+    fire: ['Digit0', 'Numpad0'], mine: ['NumpadDecimal', 'NumpadEnter', 'Enter', 'ControlRight'],
+    turretCCW: ['Comma'], turretCW: ['Period'] },
 ];
 // 1-player mode: drive with WASD (or arrows), aim with the mouse, left click shoots.
 const KEYMAP_MOUSE = {
